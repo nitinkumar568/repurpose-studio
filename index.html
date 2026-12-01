@@ -31,7 +31,7 @@
   <style>
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f8fafc;
+      background-color: #f8fafc; background-image: radial-gradient(65rem 35rem at 12% -8%, rgba(99, 102, 241, 0.09), transparent 68%);
       color: #0f172a;
     }
     /* Custom subtle scrollbars */
@@ -49,14 +49,14 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
-    @keyframes pulse-soft {
+    button:focus-visible, a:focus-visible { outline: 3px solid rgba(99, 102, 241, 0.4); outline-offset: 2px; } @keyframes pulse-soft {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.45; }
     }
     .animate-pulse-soft {
       animation: pulse-soft 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
-  </style>
+  @media (prefers-reduced-motion: reduce) { .animate-pulse-soft { animation: none; } } </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
@@ -108,6 +108,26 @@
 
   <!-- Main Workspace -->
   <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
+    <section class="mb-6 overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50/80 p-5 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-6">
+      <div class="max-w-2xl">
+        <div class="mb-3 inline-flex items-center gap-2">
+          <span class="rounded-full bg-indigo-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-700">Beta</span>
+          <span class="text-xs font-medium text-slate-500">A clearer path from source to publish</span>
+        </div>
+        <h2 class="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">One source. Ready-to-publish content.</h2>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-slate-600">Turn a transcript, podcast, or article into an insight brief and channel-ready drafts. Review and refine every asset before export.</p>
+      </div>
+      <div class="mt-4 flex shrink-0 items-center gap-3 rounded-xl border border-indigo-100/80 bg-white/80 px-4 py-3 shadow-sm sm:mt-0">
+        <div class="flex -space-x-2" aria-hidden="true">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-indigo-100 text-xs font-bold text-indigo-700">1</span>
+          <span class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-violet-100 text-xs font-bold text-violet-700">2</span>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-800">Two-pass workflow</p>
+          <p class="mt-0.5 text-[11px] text-slate-500">Distill insights, then create</p>
+        </div>
+      </div>
+    </section>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- LEFT SIDEBAR: Setup Panel -->
