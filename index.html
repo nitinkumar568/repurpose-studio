@@ -480,7 +480,7 @@ Second, kill the 4-tier pricing table. Choice overload kills conversion. Stick t
           if (response.ok) {
             return await response.json();
           }
-          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+          if (!response.headers.has('X-Usage-Limit') && (response.status === 429 || response.status >= 500) && attempt < maxRetries) {
             await new Promise(r => setTimeout(r, delay));
             delay *= 2;
             continue;
