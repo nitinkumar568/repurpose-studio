@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RepurposeStudio — Content Repurposing Workflow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-pulse-soft {
+      animation: pulse-soft 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <div id="accessGate" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4">
+    <form id="accessForm" class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+      <div>
+        <h2 class="text-lg font-semibold text-slate-900">Team access</h2>
+        <p class="mt-1 text-sm text-slate-500">Enter your team's access password to continue.</p>
+      </div>
+      <label for="accessPassword" class="block text-xs font-medium text-slate-600">Access password</label>
+      <input id="accessPassword" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+      <button type="submit" class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">Continue</button>
+      <p id="accessMessage" role="status" class="min-h-5 text-xs text-rose-700"></p>
+    </form>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight text-slate-900 leading-none">RepurposeStudio</h1>
+          <p class="text-xs text-slate-500 mt-0.5 hidden sm:block">2-Pass AI Content Repurposing Workflow</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="exportMdBtn" disabled class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-xs">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Export All (.md)</span>
+        </button>
+        <button id="exportJsonBtn" disabled class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-xs">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
+          </svg>
+          <span>Export JSON</span>
+        </button>
+        <button id="logoutBtn" type="button" class="hidden px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 transition">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT SIDEBAR: Setup Panel -->
+      <aside class="lg:col-span-4 space-y-5">
+        <!-- 1. Source Input Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-bold flex items-center justify-center">1</span>
+              Source Content
+            </h2>
+            <span id="wordCountBadge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">0 words</span>
+          </div>
+
+          <!-- Source Type Segmented Control -->
+          <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl" id="sourceTypeGroup">
+            <button type="button" data-type="YouTube Video" class="source-type-btn py-1.5 px-2 text-xs font-medium rounded-lg bg-white text-slate-900 shadow-xs transition">YouTube</button>
+            <button type="button" data-type="Podcast" class="source-type-btn py-1.5 px-2 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">Podcast</button>
+            <button type="button" data-type="Article" class="source-type-btn py-1.5 px-2 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">Article</button>
+          </div>
+
+          <!-- Optional Title / URL -->
+          <div>
+            <label for="sourceTitle" class="block text-xs font-medium text-slate-600 mb-1">Title or URL <span class="text-slate-400 font-normal">(optional)</span></label>
+            <input id="sourceTitle" type="text" placeholder="e.g., How to Price SaaS Products in 2026" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition" />
+          </div>
+
+          <!-- Load Sample Pills -->
+          <div>
+            <span class="block text-[11px] font-medium text-slate-500 mb-1.5">Quick-test with a sample:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-sample="podcast" class="sample-pill text-[11px] font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-100 transition">
+                AI Product Strategy Podcast
+              </button>
+              <button type="button" data-sample="youtube" class="sample-pill text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition">
+                Creator Economy YouTube Talk
+              </button>
+              <button type="button" data-sample="article" class="sample-pill text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition">
+                SaaS Pricing Article
+              </button>
+            </div>
+          </div>
+
+          <!-- Transcript / Article Textarea -->
+          <div>
+            <label for="sourceText" class="block text-xs font-medium text-slate-600 mb-1">Transcript or Article Text</label>
+            <textarea id="sourceText" rows="7" placeholder="Paste your YouTube transcript, podcast excerpt, or article text here..." class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition resize-y leading-relaxed"></textarea>
+          </div>
+        </section>
+
+        <!-- 2. Brand Voice Profile (Collapsible, persisted in localStorage) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <button type="button" id="voiceToggleBtn" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-bold flex items-center justify-center">2</span>
+              <span class="text-sm font-semibold text-slate-900">Brand Voice Profile</span>
+              <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">Saved</span>
+            </div>
+            <svg id="voiceChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+
+          <div id="voicePanel" class="px-5 pb-5 pt-1 space-y-3.5 border-t border-slate-100">
+            <div>
+              <label for="voiceTone" class="block text-xs font-medium text-slate-600 mb-1">Voice & Tone</label>
+              <select id="voiceTone" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition">
+                <option value="Contrarian & Punchy">Contrarian & Punchy</option>
+                <option value="Calm Educator">Calm Educator</option>
+                <option value="Founder Storyteller">Founder Storyteller</option>
+                <option value="Data-Driven Analyst">Data-Driven Analyst</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="voiceAudience" class="block text-xs font-medium text-slate-600 mb-1">Target Audience</label>
+              <input id="voiceAudience" type="text" placeholder="e.g., B2B SaaS founders, product managers, indie makers" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition" />
+            </div>
+
+            <div>
+              <label for="voiceAvoid" class="block text-xs font-medium text-slate-600 mb-1">Words / Clichés to Avoid</label>
+              <input id="voiceAvoid" type="text" placeholder="delve, game-changer, unlock..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Target Assets & Run CTA -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-bold flex items-center justify-center">3</span>
+            Target Assets
+          </h2>
+
+          <div class="space-y-2">
+            <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="chkShortForm" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-semibold text-slate-900">Short-Form Video Script</div>
+                <div class="text-[11px] text-slate-500">Reels, TikTok & Shorts with B-roll cues</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="chkCarousel" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-semibold text-slate-900">LinkedIn Carousel</div>
+                <div class="text-[11px] text-slate-500">4:5 visual slides capped at ~25 words/slide</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="chkInstagram" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-semibold text-slate-900">Instagram Caption</div>
+                <div class="text-[11px] text-slate-500">Hook, scannable story, CTA & hashtags</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="chkTwitter" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-semibold text-slate-900">X / Twitter Thread <span class="text-[10px] font-medium text-slate-400 ml-1">Optional</span></div>
+                <div class="text-[11px] text-slate-500">Connected numbered posts under 280 chars</div>
+              </div>
+            </label>
+          </div>
+
+          <button type="button" id="repurposeBtn" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-semibold shadow-sm hover:shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />
+            </svg>
+            <span id="repurposeBtnLabel">Repurpose Content</span>
+          </button>
+        </section>
+      </aside>
+
+      <!-- RIGHT MAIN WORKSPACE: Pipeline & Output Studio -->
+      <section class="lg:col-span-8 space-y-5">
+
+        <!-- Live 2-Pass Pipeline Progress Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- Step 1 -->
+            <div class="flex items-center gap-3 flex-1" id="step1Indicator">
+              <div id="step1Icon" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xs font-bold shrink-0 transition">
+                1
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900">Pass 1: Insight Distillation</div>
+                <div id="step1Status" class="text-[11px] text-slate-500 truncate">Waiting for source content</div>
+              </div>
+            </div>
+
+            <!-- Connector -->
+            <div class="hidden sm:block w-12 h-0.5 bg-slate-200 rounded-full overflow-hidden shrink-0">
+              <div id="pipelineConnector" class="h-full w-0 bg-indigo-600 transition-all duration-500"></div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="flex items-center gap-3 flex-1" id="step2Indicator">
+              <div id="step2Icon" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xs font-bold shrink-0 transition">
+                2
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900">Pass 2: Parallel Platform Generation</div>
+                <div id="step2Status" class="text-[11px] text-slate-500 truncate">Generates structured assets in parallel</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Error Banner (Hidden by default) -->
+        <div id="errorBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+            </svg>
+            <div>
+              <h3 class="text-xs font-semibold text-rose-900">Pipeline Error</h3>
+              <p id="errorMessage" class="text-xs text-rose-700 mt-0.5"></p>
+            </div>
+          </div>
+          <button type="button" id="retryBtn" class="shrink-0 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-white border border-rose-200 rounded-lg hover:bg-rose-100 transition">
+            Retry
+          </button>
+        </div>
+
+        <!-- Empty State (Initial) -->
+        <div id="emptyState" class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 sm:p-14 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold text-slate-900">Ready to transform your long-form content</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto mt-1.5">
+            Paste a transcript or click one of the <strong>Load Sample</strong> pills on the left, then hit <strong>Repurpose Content</strong> to run the 2-pass pipeline.
+          </p>
+        </div>
+
+        <!-- Loading Skeleton (Shown during Pass 1) -->
+        <div id="loadingSkeleton" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="w-4 h-4 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin"></div>
+            <span id="skeletonLabel" class="text-sm font-medium text-slate-700">Distilling atomic insights from your source content...</span>
+          </div>
+          <div class="space-y-3 animate-pulse-soft">
+            <div class="h-4 bg-slate-200 rounded w-1/3"></div>
+            <div class="h-20 bg-slate-100 rounded-xl"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="h-28 bg-slate-100 rounded-xl"></div>
+              <div class="h-28 bg-slate-100 rounded-xl"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabbed Asset Review & Editing Workspace -->
+        <div id="outputWorkspace" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <!-- Tabs Header -->
+          <div class="border-b border-slate-200 bg-slate-50/60 px-3 sm:px-5 pt-3 flex items-center gap-1 overflow-x-auto" id="tabsHeader">
+            <!-- Dynamically populated tabs -->
+          </div>
+
+          <!-- Active Tab Content -->
+          <div id="tabContent" class="p-5 sm:p-6">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+      <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+      </svg>
+      <span id="toastMessage">Copied to clipboard</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SAMPLE DATA & CONFIGURATION
+    // =========================================================================
+    const SAMPLES = {
+      podcast: {
+        type: 'Podcast',
+        title: 'AI Product Strategy: Why Wrappers Win When They Own the Workflow',
+        text: `Host: Everyone on Twitter says "don't build a thin AI wrapper." You actually disagree with that. Why?
+Guest: Because customers don't care about model weights—they care about getting a job done with zero friction. In 2023, people mocked "wrappers." By 2025, the fastest-growing B2B AI products were vertical workflow tools that wrapped frontier models in deep domain UX. Look at the numbers: teams using generic chat interfaces abandon 68% of their workflows after week two because prompting from a blank box is exhausting.
+Host: So what separates a defensible workflow tool from a disposable wrapper?
+Guest: Three things—I call it the C.O.E. Framework: Context, Orchestration, and Evaluation. First, Context: automatically pulling in the user's CRM, docs, or brand guidelines so they never copy-paste a prompt twice. Second, Orchestration: breaking one messy task into a multi-pass pipeline—like extracting structured facts first, then formatting them for specific channels. Third, Evaluation: giving users an inline editor where they can tweak, approve, and export in one click.
+Host: That's a great point. Any contrarian advice for founders shipping AI features right now?
+Guest: Stop adding a generic "AI Chat" sidebar to your SaaS app. Nobody wants another chatbot. Instead, look at the three most repetitive, high-friction screens in your product and replace five manual clicks with one deterministic AI button. That's where 10x retention actually comes from.`
+      },
+      youtube: {
+        type: 'YouTube Video',
+        title: 'The Creator Economy Shift: Why 1,000 True Fans Is Dead (And What Replaced It)',
+        text: `If you're still trying to go viral to build a business, you're playing the 2019 game. Here's the uncomfortable truth: reach is cheaper than ever, and trust is more expensive than ever. Last year, we analyzed 140 creator-led businesses. The ones making over $500k a year didn't have the biggest audiences—their median YouTube subscriber count was just 28,000.
+What did they have instead? They treated every long-form video as a "pillar asset" instead of a one-off lottery ticket. One 15-minute YouTube deep dive became 3 short-form clips, 1 LinkedIn breakdown, and 1 newsletter essay. That's the Content Waterfall method: create once at high depth, distribute everywhere at native format.
+Most creators fail at repurposing because they just chop a random 45-second clip from the middle of a video with zero hook. People scrolling Reels or TikTok don't know who you are. You have to re-engineer the first 3 seconds specifically for cold traffic—start with the contrarian conclusion, not the polite introduction.
+And here's the second shift: stop monetizing with $9 ebooks or cheap sponsorships. Build a focused digital product or community that solves one painful, recurring problem for a specific professional niche. You don't need 1,000 fans paying $100 once; you need 200 professionals paying $50 a month for a tool or playbook that saves them 5 hours every week.`
+      },
+      article: {
+        type: 'Article',
+        title: 'Why Most B2B SaaS Pricing Pages Leak 40% of Their Revenue',
+        text: `Most SaaS founders spend six months building a product and six minutes designing their pricing page. Yet pricing is the single highest-leverage growth lever in software—a 1% improvement in pricing yields an 11% increase in operating profit, compared to just 3.3% from customer acquisition.
+The biggest mistake we see across 200+ SaaS audits is "feature-gating by random." Companies put basic table-stakes features like SSO or CSV exports in the Enterprise tier, which frustrates mid-market buyers without actually aligning price with value.
+Instead, high-performing SaaS companies use Value-Metric Pricing. Ask yourself: what unit scales naturally as your customer gets more value? For Slack, it's active seats. For Stripe, it's payment volume. For an AI workflow tool, it's processed documents or generated campaigns.
+Second, kill the 4-tier pricing table. Choice overload kills conversion. Stick to three clear tiers: Starter (for solo validation), Pro (anchored as the obvious default for growing teams), and Scale (for custom volume and security). Make the Pro tier visibly highlighted, and write each tier's subheadline around *who it's for*, not a laundry list of technical specs. When buyers can self-identify in under 5 seconds, demo requests and self-serve upgrades jump immediately.`
+      }
+    };
+
+    const VOICE_STORAGE_KEY = 'repurpose_studio_brand_voice_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      sourceType: 'YouTube Video',
+      sourceTitle: '',
+      sourceText: '',
+      brandVoice: {
+        tone: 'Contrarian & Punchy',
+        audience: 'B2B founders, creators, and growth-focused marketers',
+        avoid: "delve, game-changer, unlock, in today's fast-paced world, tapestry, testament"
+      },
+      selectedAssets: {
+        shortForm: true,
+        carousel: true,
+        instagram: true,
+        twitter: false
+      },
+      isRunning: false,
+      activeTab: 'brief',
+      brief: null,
+      assets: {
+        shortForm: null,
+        carousel: null,
+        instagram: null,
+        twitter: null
+      },
+      carouselState: {
+        activeIndex: 0,
+        theme: 'light' // 'light' | 'dark' | 'editorial'
+      },
+      regeneratingAsset: null,
+      pipelineStage: null
+    };
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+    const els = {
+      sourceTypeBtns: document.querySelectorAll('.source-type-btn'),
+      sourceTitle: document.getElementById('sourceTitle'),
+      sourceText: document.getElementById('sourceText'),
+      wordCountBadge: document.getElementById('wordCountBadge'),
+      samplePills: document.querySelectorAll('.sample-pill'),
+      voiceToggleBtn: document.getElementById('voiceToggleBtn'),
+      voicePanel: document.getElementById('voicePanel'),
+      voiceChevron: document.getElementById('voiceChevron'),
+      voiceTone: document.getElementById('voiceTone'),
+      voiceAudience: document.getElementById('voiceAudience'),
+      voiceAvoid: document.getElementById('voiceAvoid'),
+      chkShortForm: document.getElementById('chkShortForm'),
+      chkCarousel: document.getElementById('chkCarousel'),
+      chkInstagram: document.getElementById('chkInstagram'),
+      chkTwitter: document.getElementById('chkTwitter'),
+      repurposeBtn: document.getElementById('repurposeBtn'),
+      repurposeBtnLabel: document.getElementById('repurposeBtnLabel'),
+      step1Icon: document.getElementById('step1Icon'),
+      step1Status: document.getElementById('step1Status'),
+      step2Icon: document.getElementById('step2Icon'),
+      step2Status: document.getElementById('step2Status'),
+      pipelineConnector: document.getElementById('pipelineConnector'),
+      errorBanner: document.getElementById('errorBanner'),
+      errorMessage: document.getElementById('errorMessage'),
+      retryBtn: document.getElementById('retryBtn'),
+      emptyState: document.getElementById('emptyState'),
+      loadingSkeleton: document.getElementById('loadingSkeleton'),
+      skeletonLabel: document.getElementById('skeletonLabel'),
+      outputWorkspace: document.getElementById('outputWorkspace'),
+      tabsHeader: document.getElementById('tabsHeader'),
+      tabContent: document.getElementById('tabContent'),
+      exportMdBtn: document.getElementById('exportMdBtn'),
+      exportJsonBtn: document.getElementById('exportJsonBtn'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toastMessage'),
+      accessGate: document.getElementById('accessGate'),
+      accessForm: document.getElementById('accessForm'),
+      accessPassword: document.getElementById('accessPassword'),
+      accessMessage: document.getElementById('accessMessage'),
+      logoutBtn: document.getElementById('logoutBtn')
+    };
+
+    // =========================================================================
+    // 4. GEMINI API CLIENT (WITH EXPONENTIAL BACKOFF & STRUCTURED JSON)
+    // =========================================================================
+    const GEMINI_URL = '/api/generate';
+
+    async function fetchWithBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) {
+            return await response.json();
+          }
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          const errBody = await response.text();
+          throw new Error(`API error (${response.status}): ${errBody.slice(0, 200)}`);
+        } catch (err) {
+          if (attempt < maxRetries && (err.name === 'TypeError' || err.message.includes('Failed to fetch'))) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    async function callGeminiStructured(systemInstruction, userPrompt, responseSchema) {
+      const result = await fetchWithBackoff(GEMINI_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ systemInstruction, userPrompt, responseSchema })
+      });
+
+      const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        throw new Error('The AI returned an empty response. Please try again.');
+      }
+
+      try {
+        return JSON.parse(rawText);
+      } catch (e) {
+        // Fallback: strip markdown fences if any slipped through
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        return JSON.parse(cleaned);
+      }
+    }
+
+    // =========================================================================
+    // 5. JSON SCHEMAS FOR PASS 1 & PASS 2
+    // =========================================================================
+    const BRIEF_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        coreThesis: { type: 'STRING', description: 'One crisp sentence summarizing the central argument.' },
+        contrarianTakes: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+          description: '2 to 4 bold, counter-intuitive viewpoints from the source.'
+        },
+        frameworks: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' },
+              steps: { type: 'ARRAY', items: { type: 'STRING' } }
+            },
+            required: ['name', 'steps']
+          },
+          description: 'Actionable mental models or step-by-step frameworks.'
+        },
+        quotes: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+          description: '2 to 4 punchy, memorable quotes or paraphrased soundbites.'
+        },
+        dataPoints: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+          description: 'Hard numbers, stats, or concrete examples mentioned in the source.'
+        }
+      },
+      required: ['coreThesis', 'contrarianTakes', 'frameworks', 'quotes', 'dataPoints']
+    };
+
+    const SHORT_FORM_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        title: { type: 'STRING' },
+        beats: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              timecode: { type: 'STRING', description: 'e.g., 0:00-0:03 (Hook)' },
+              beatLabel: { type: 'STRING', description: 'e.g., Hook, Setup, Value Beat 1, CTA' },
+              spokenDialogue: { type: 'STRING' },
+              visualCue: { type: 'STRING', description: 'B-roll, on-screen text, or camera direction' }
+            },
+            required: ['timecode', 'beatLabel', 'spokenDialogue', 'visualCue']
+          }
+        }
+      },
+      required: ['title', 'beats']
+    };
+
+    const CAROUSEL_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        slides: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              slideNumber: { type: 'INTEGER' },
+              headline: { type: 'STRING' },
+              bodyCopy: { type: 'STRING', description: 'Keep concise: ideally 12-22 words max.' },
+              visualCue: { type: 'STRING', description: 'Suggested graphic, icon, or layout cue.' }
+            },
+            required: ['slideNumber', 'headline', 'bodyCopy', 'visualCue']
+          }
+        }
+      },
+      required: ['slides']
+    };
+
+    const INSTAGRAM_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        hookLine: { type: 'STRING', description: 'Scroll-stopping first line under 125 chars.' },
+        bodyCopy: { type: 'STRING', description: 'Scannable body with line breaks.' },
+        cta: { type: 'STRING', description: 'Clear call to action.' },
+        hashtags: { type: 'ARRAY', items: { type: 'STRING' }, description: '5 to 8 relevant hashtags without # symbol.' }
+      },
+      required: ['hookLine', 'bodyCopy', 'cta', 'hashtags']
+    };
+
+    const TWITTER_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        tweets: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              text: { type: 'STRING', description: 'Must be strictly under 280 characters.' }
+            },
+            required: ['text']
+          }
+        }
+      },
+      required: ['tweets']
+    };
+
+    // =========================================================================
+    // 6. PIPELINE EXECUTION (PASS 1 -> PASS 2)
+    // =========================================================================
+    function buildVoicePromptBlock() {
+      return `BRAND VOICE PROFILE:
+- Tone: ${state.brandVoice.tone}
+- Target Audience: ${state.brandVoice.audience || 'General professionals'}
+- STRICTLY AVOID these words/clichés: ${state.brandVoice.avoid || 'None specified'}`;
+    }
+
+    async function runPass1Distillation() {
+      const system = `You are an expert editorial strategist. Extract atomic, high-signal insights from the provided long-form content into a structured JSON Source Brief. Stay strictly grounded in the source material—do not invent fake statistics.`;
+      const prompt = `SOURCE TYPE: ${state.sourceType}
+SOURCE TITLE: ${state.sourceTitle || 'Untitled'}
+
+RAW CONTENT:
+${state.sourceText}`;
+
+      return await callGeminiStructured(system, prompt, BRIEF_SCHEMA);
+    }
+
+    async function generateSingleAsset(assetKey, refinement = '') {
+      const briefJson = JSON.stringify(state.brief, null, 2);
+      const voiceBlock = buildVoicePromptBlock();
+      const refineNote = refinement ? `\nREFINEMENT INSTRUCTION: Make this version noticeably ${refinement.toUpperCase()}.` : '';
+
+      if (assetKey === 'shortForm') {
+        const system = `You are a top short-form video scriptwriter for Reels, TikTok, and YouTube Shorts. Write tight, spoken-word scripts with a scroll-stopping 0-3s hook, punchy value beats, and a single clear CTA. Include visual/B-roll cues for every beat. Return valid JSON.`;
+        const prompt = `${voiceBlock}${refineNote}\n\nSOURCE BRIEF:\n${briefJson}\n\nCreate a 45-60 second short-form video script with 5-6 beats.`;
+        return await callGeminiStructured(system, prompt, SHORT_FORM_SCHEMA);
+      }
+
+      if (assetKey === 'carousel') {
+        const system = `You are a LinkedIn carousel strategist. Create a 6 to 8 slide carousel. Slide 1 is a bold cover hook, middle slides deliver crisp value, final slide is a takeaway + CTA. CRITICAL: Keep each slide's bodyCopy concise (15-22 words max) so it is readable on mobile. Return valid JSON.`;
+        const prompt = `${voiceBlock}${refineNote}\n\nSOURCE BRIEF:\n${briefJson}\n\nCreate a LinkedIn Carousel.`;
+        return await callGeminiStructured(system, prompt, CAROUSEL_SCHEMA);
+      }
+
+      if (assetKey === 'instagram') {
+        const system = `You are an Instagram editorial copywriter. Write a high-retention caption with a scroll-stopping hook line, scannable short paragraphs, a single engaging CTA, and 6-8 targeted hashtags (without the # symbol). Return valid JSON.`;
+        const prompt = `${voiceBlock}${refineNote}\n\nSOURCE BRIEF:\n${briefJson}\n\nCreate an Instagram Caption.`;
+        return await callGeminiStructured(system, prompt, INSTAGRAM_SCHEMA);
+      }
+
+      if (assetKey === 'twitter') {
+        const system = `You are an X/Twitter ghostwriter. Write a 5 to 7 tweet thread. Tweet 1 must be a strong hook. Every single tweet MUST be strictly under 275 characters. No hashtags unless essential. Return valid JSON.`;
+        const prompt = `${voiceBlock}${refineNote}\n\nSOURCE BRIEF:\n${briefJson}\n\nCreate an X/Twitter Thread.`;
+        return await callGeminiStructured(system, prompt, TWITTER_SCHEMA);
+      }
+    }
+
+    async function runFullPipeline() {
+      if (state.isRunning) return;
+
+      const text = els.sourceText.value.trim();
+      if (text.length < 40) {
+        showError('Please paste at least a short paragraph of source content (or click a Load Sample pill) to start.');
+        return;
+      }
+
+      const targets = getSelectedAssetKeys();
+      if (targets.length === 0) {
+        showError('Please select at least one target asset to generate.');
+        return;
+      }
+
+      // Sync state
+      state.sourceTitle = els.sourceTitle.value.trim();
+      state.sourceText = text;
+      saveVoice();
+      state.isRunning = true;
+      hideError();
+      setRunningUI(true);
+
+      // Reset outputs
+      state.brief = null;
+      state.assets = { shortForm: null, carousel: null, instagram: null, twitter: null };
+      state.carouselState.activeIndex = 0;
+      state.pipelineStage = 'pass1';
+      els.exportMdBtn.disabled = true;
+      els.exportJsonBtn.disabled = true;
+
+      // UI: Pass 1 Active
+      els.emptyState.classList.add('hidden');
+      els.outputWorkspace.classList.add('hidden');
+      els.loadingSkeleton.classList.remove('hidden');
+      els.skeletonLabel.textContent = 'Pass 1: Distilling atomic insights into a structured Source Brief...';
+      updatePipelineStatus('pass1');
+
+      try {
+        // PASS 1
+        state.brief = await runPass1Distillation();
+        state.pipelineStage = 'pass2';
+        updatePipelineStatus('pass2');
+
+        // Show workspace immediately with Pass 1 brief while Pass 2 runs in parallel
+        els.loadingSkeleton.classList.add('hidden');
+        els.outputWorkspace.classList.remove('hidden');
+        state.activeTab = 'brief';
+        renderTabs();
+        renderActiveTab();
+
+        // PASS 2: Parallel Platform Generation
+        const promises = targets.map(async (key) => {
+          const data = await generateSingleAsset(key);
+          state.assets[key] = data;
+          renderTabs();
+          if (state.activeTab === key) renderActiveTab();
+        });
+
+        await Promise.all(promises);
+
+        state.pipelineStage = 'done';
+        updatePipelineStatus('done');
+        els.exportMdBtn.disabled = false;
+        els.exportJsonBtn.disabled = false;
+        showToast('Repurposing pipeline complete!');
+      } catch (err) {
+        updatePipelineStatus('error');
+        els.loadingSkeleton.classList.add('hidden');
+        showError(err.message || 'Something went wrong while calling the Gemini API.');
+        state.pipelineStage = 'error';
+      } finally {
+        state.isRunning = false;
+        setRunningUI(false);
+      }
+    }
+
+    async function handleRegenerateAsset(assetKey, refinement) {
+      if (!state.brief || state.regeneratingAsset) return;
+      state.regeneratingAsset = assetKey;
+      hideError();
+      renderActiveTab();
+
+      try {
+        const updated = await generateSingleAsset(assetKey, refinement);
+        state.assets[assetKey] = updated;
+        if (assetKey === 'carousel') state.carouselState.activeIndex = 0;
+        showToast(`Regenerated (${refinement})`);
+      } catch (err) {
+        showError(`Failed to regenerate asset: ${err.message}`);
+      } finally {
+        state.regeneratingAsset = null;
+        renderActiveTab();
+      }
+    }
+
+    // =========================================================================
+    // 7. UI STATUS & RENDERING HELPERS
+    // =========================================================================
+    function getSelectedAssetKeys() {
+      const keys = [];
+      if (els.chkShortForm.checked) keys.push('shortForm');
+      if (els.chkCarousel.checked) keys.push('carousel');
+      if (els.chkInstagram.checked) keys.push('instagram');
+      if (els.chkTwitter.checked) keys.push('twitter');
+      return keys;
+    }
+
+    function setRunningUI(running) {
+      els.repurposeBtn.disabled = running;
+      els.repurposeBtnLabel.textContent = running ? 'Running Pipeline...' : 'Repurpose Content';
+    }
+
+    function updatePipelineStatus(stage) {
+      const checkSvg = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>`;
+      const spinSvg = `<div class="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></div>`;
+
+      if (stage === 'pass1') {
+        els.step1Icon.className = 'w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-xs';
+        els.step1Icon.innerHTML = spinSvg;
+        els.step1Status.textContent = 'Extracting thesis, takes, frameworks & quotes...';
+        els.pipelineConnector.style.width = '0%';
+        els.step2Icon.className = 'w-8 h-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xs font-bold shrink-0';
+        els.step2Icon.textContent = '2';
+        els.step2Status.textContent = 'Queued behind Pass 1';
+      } else if (stage === 'pass2') {
+        els.step1Icon.className = 'w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0';
+        els.step1Icon.innerHTML = checkSvg;
+        els.step1Status.textContent = 'Source Brief distilled';
+        els.pipelineConnector.style.width = '100%';
+        els.step2Icon.className = 'w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs';
+        els.step2Icon.innerHTML = spinSvg;
+        els.step2Status.textContent = `Generating ${getSelectedAssetKeys().length} platform assets in parallel...`;
+      } else if (stage === 'done') {
+        els.step1Icon.className = 'w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0';
+        els.step1Icon.innerHTML = checkSvg;
+        els.step1Status.textContent = 'Source Brief distilled';
+        els.pipelineConnector.style.width = '100%';
+        els.step2Icon.className = 'w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0';
+        els.step2Icon.innerHTML = checkSvg;
+        els.step2Status.textContent = 'All platform assets ready for review';
+      } else if (stage === 'error') {
+        els.step1Icon.className = 'w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold shrink-0';
+        els.step1Icon.textContent = '!';
+        if (state.pipelineStage === 'pass1') {
+          els.step1Status.textContent = 'Pass 1 stopped due to error';
+          els.step2Status.textContent = 'Waiting to start';
+        } else {
+          els.step2Status.textContent = 'Pipeline paused due to error';
+        }
+      }
+    }
+
+    function showError(msg) {
+      els.errorMessage.textContent = msg;
+      els.errorBanner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      els.errorBanner.classList.add('hidden');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      els.toastMessage.textContent = msg;
+      els.toast.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text, label = 'Copied to clipboard') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(label);
+      } catch (err) {
+        showToast('Unable to copy automatically');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function countWords(str) {
+      const trimmed = String(str || '').trim();
+      return trimmed ? trimmed.split(/\s+/).length : 0;
+    }
+
+    // =========================================================================
+    // 8. TABS & WORKSPACE RENDERING
+    // =========================================================================
+    function renderTabs() {
+      const tabs = [
+        { id: 'brief', label: 'Source Brief (Pass 1)', ready: !!state.brief }
+      ];
+      if (els.chkShortForm.checked || state.assets.shortForm) {
+        tabs.push({ id: 'shortForm', label: 'Short-Form Script', ready: !!state.assets.shortForm });
+      }
+      if (els.chkCarousel.checked || state.assets.carousel) {
+        tabs.push({ id: 'carousel', label: 'LinkedIn Carousel', ready: !!state.assets.carousel });
+      }
+      if (els.chkInstagram.checked || state.assets.instagram) {
+        tabs.push({ id: 'instagram', label: 'Instagram Caption', ready: !!state.assets.instagram });
+      }
+      if (els.chkTwitter.checked || state.assets.twitter) {
+        tabs.push({ id: 'twitter', label: 'X / Twitter Thread', ready: !!state.assets.twitter });
+      }
+
+      els.tabsHeader.innerHTML = tabs.map(t => {
+        const isActive = state.activeTab === t.id;
+        const statusDot = t.ready
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>`
+          : `<span class="w-2.5 h-2.5 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></span>`;
+        return `
+          <button type="button" data-tab="${t.id}" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs font-semibold rounded-t-xl border-b-2 flex items-center gap-2 transition ${
+            isActive
+              ? 'border-indigo-600 text-indigo-700 bg-white'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100/70'
+          }">
+            ${statusDot}
+            <span>${t.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      els.tabsHeader.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          renderTabs();
+          renderActiveTab();
+        });
+      });
+    }
+
+    function renderAssetActionBar(assetKey, extraBadgeHtml = '') {
+      const isRegen = state.regeneratingAsset === assetKey;
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            ${extraBadgeHtml}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="refineSelect_${assetKey}" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+              <option value="More Punchy">More Punchy</option>
+              <option value="Shorter & Tighter">Shorter</option>
+              <option value="More Contrarian">More Contrarian</option>
+              <option value="More Tactical & Actionable">More Tactical</option>
+            </select>
+            <button type="button" id="regenBtn_${assetKey}" ${isRegen ? 'disabled' : ''} class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition disabled:opacity-50">
+              <svg class="w-3.5 h-3.5 ${isRegen ? 'animate-spin' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>${isRegen ? 'Regenerating...' : 'Regenerate'}</span>
+            </button>
+            <button type="button" id="copyBtn_${assetKey}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition shadow-2xs">
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
+              </svg>
+              <span>Copy Asset</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindAssetActionBar(assetKey, getCopyTextFn) {
+      const regenBtn = document.getElementById(`regenBtn_${assetKey}`);
+      const refineSelect = document.getElementById(`refineSelect_${assetKey}`);
+      const copyBtn = document.getElementById(`copyBtn_${assetKey}`);
+      if (regenBtn && refineSelect) {
+        regenBtn.addEventListener('click', () => handleRegenerateAsset(assetKey, refineSelect.value));
+      }
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => copyTextToClipboard(getCopyTextFn(), 'Asset copied to clipboard!'));
+      }
+    }
+
+    function renderActiveTab() {
+      const tab = state.activeTab;
+
+      if (tab === 'brief') {
+        renderBriefTab();
+      } else if (tab === 'shortForm') {
+        renderShortFormTab();
+      } else if (tab === 'carousel') {
+        renderCarouselTab();
+      } else if (tab === 'instagram') {
+        renderInstagramTab();
+      } else if (tab === 'twitter') {
+        renderTwitterTab();
+      }
+    }
+
+    function renderAssetLoading(label) {
+      els.tabContent.innerHTML = `
+        <div class="py-12 text-center space-y-3">
+          <div class="w-6 h-6 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin mx-auto"></div>
+          <p class="text-sm font-medium text-slate-600">${label}</p>
+        </div>
+      `;
+    }
+
+    // --- TAB 1: SOURCE BRIEF ---
+    function renderBriefTab() {
+      const b = state.brief;
+      if (!b) return renderAssetLoading('Distilling Source Brief...');
+
+      els.tabContent.innerHTML = `
+        <div class="space-y-5">
+          <!-- Core Thesis -->
+          <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">Core Thesis</div>
+            <p class="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">${escapeHtml(b.coreThesis)}</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Contrarian Takes -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Contrarian Takes</div>
+              <ul class="space-y-2">
+                ${(b.contrarianTakes || []).map(item => `
+                  <li class="text-xs sm:text-sm text-slate-700 flex items-start gap-2">
+                    <span class="text-indigo-500 font-bold mt-0.5">•</span>
+                    <span>${escapeHtml(item)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+
+            <!-- Key Data Points -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Key Data Points & Proof</div>
+              <ul class="space-y-2">
+                ${(b.dataPoints || []).length ? b.dataPoints.map(item => `
+                  <li class="text-xs sm:text-sm text-slate-700 flex items-start gap-2">
+                    <span class="text-emerald-600 font-bold mt-0.5">▪</span>
+                    <span>${escapeHtml(item)}</span>
+                  </li>
+                `).join('') : '<li class="text-xs text-slate-400 italic">No explicit statistics found in source.</li>'}
+              </ul>
+            </div>
+          </div>
+
+          <!-- Frameworks -->
+          ${(b.frameworks || []).length ? `
+            <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Extracted Frameworks</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${b.frameworks.map(fw => `
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <div class="text-xs font-semibold text-slate-900 mb-2">${escapeHtml(fw.name)}</div>
+                    <ol class="space-y-1.5 list-decimal list-inside text-xs text-slate-600">
+                      ${(fw.steps || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+                    </ol>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Quotes -->
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Memorable Quotes</div>
+            <div class="space-y-2">
+              ${(b.quotes || []).map(q => `
+                <blockquote class="pl-3 border-l-2 border-indigo-400 text-xs sm:text-sm italic text-slate-700">“${escapeHtml(q)}”</blockquote>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TAB 2: SHORT-FORM VIDEO SCRIPT ---
+    function renderShortFormTab() {
+      const data = state.assets.shortForm;
+      if (!data) return renderAssetLoading('Generating Short-Form Video Script...');
+
+      const totalWords = (data.beats || []).reduce((acc, b) => acc + countWords(b.spokenDialogue), 0);
+      const estSeconds = Math.max(5, Math.round((totalWords / 150) * 60));
+
+      const badgeHtml = `
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          Est. Read: ~${estSeconds}s (${totalWords} words)
+        </span>
+      `;
+
+      els.tabContent.innerHTML = `
+        ${renderAssetActionBar('shortForm', badgeHtml)}
+        <div class="space-y-3">
+          ${(data.beats || []).map((beat, idx) => `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">${escapeHtml(beat.beatLabel)}</span>
+                <span class="text-[11px] font-mono text-slate-500">${escapeHtml(beat.timecode)}</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-7">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Spoken Dialogue</label>
+                  <textarea data-idx="${idx}" data-field="spokenDialogue" rows="3" class="sf-edit w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed">${escapeHtml(beat.spokenDialogue)}</textarea>
+                </div>
+                <div class="md:col-span-5">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Visual / B-Roll Cue</label>
+                  <textarea data-idx="${idx}" data-field="visualCue" rows="3" class="sf-edit w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-600 leading-relaxed">${escapeHtml(beat.visualCue)}</textarea>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      els.tabContent.querySelectorAll('.sf-edit').forEach(el => {
+        el.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          state.assets.shortForm.beats[idx][field] = e.target.value;
+        });
+      });
+
+      bindAssetActionBar('shortForm', () => formatShortFormText(state.assets.shortForm));
+    }
+
+    // --- TAB 3: LINKEDIN CAROUSEL ---
+    function renderCarouselTab() {
+      const data = state.assets.carousel;
+      if (!data || !data.slides || !data.slides.length) return renderAssetLoading('Generating LinkedIn Carousel...');
+
+      const slides = data.slides;
+      if (state.carouselState.activeIndex >= slides.length) {
+        state.carouselState.activeIndex = slides.length - 1;
+      }
+      const idx = state.carouselState.activeIndex;
+      const slide = slides[idx];
+      const wordCount = countWords(slide.bodyCopy);
+      const isOverLimit = wordCount > 25;
+
+      const themeStyles = {
+        light: {
+          card: 'bg-white text-slate-900 border-slate-200',
+          sub: 'text-slate-600',
+          badge: 'bg-indigo-50 text-indigo-700',
+          footer: 'border-slate-100 text-slate-400'
+        },
+        dark: {
+          card: 'bg-slate-900 text-white border-slate-800',
+          sub: 'text-slate-300',
+          badge: 'bg-indigo-500/20 text-indigo-300',
+          footer: 'border-slate-800 text-slate-500'
+        },
+        editorial: {
+          card: 'bg-[#FAF6F0] text-[#1F1D1A] border-[#E7DEC8]',
+          sub: 'text-[#524B42]',
+          badge: 'bg-[#EFE6D5] text-[#6B5434]',
+          footer: 'border-[#E7DEC8] text-[#8C7E6A]'
+        }
+      }[state.carouselState.theme];
+
+      const themeSwitcherHtml = `
+        <div class="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <button type="button" data-theme="light" class="theme-btn px-2.5 py-1 text-[11px] font-semibold rounded-md transition ${state.carouselState.theme === 'light' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}">Minimal Light</button>
+          <button type="button" data-theme="dark" class="theme-btn px-2.5 py-1 text-[11px] font-semibold rounded-md transition ${state.carouselState.theme === 'dark' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}">Deep Slate</button>
+          <button type="button" data-theme="editorial" class="theme-btn px-2.5 py-1 text-[11px] font-semibold rounded-md transition ${state.carouselState.theme === 'editorial' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}">Warm Editorial</button>
+        </div>
+      `;
+
+      els.tabContent.innerHTML = `
+        ${renderAssetActionBar('carousel', themeSwitcherHtml)}
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          <!-- 4:5 Visual Previewer -->
+          <div class="md:col-span-6 flex flex-col items-center">
+            <div class="w-full max-w-[340px] aspect-[4/5] rounded-2xl border shadow-md p-7 flex flex-col justify-between transition-colors duration-200 ${themeStyles.card}">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${themeStyles.badge}">SLIDE ${idx + 1} / ${slides.length}</span>
+                <span class="text-[11px] font-medium opacity-50">${escapeHtml(state.sourceType)}</span>
+              </div>
+
+              <div class="my-auto py-4 space-y-4">
+                <h3 id="previewSlideHeadline" class="text-xl sm:text-2xl font-bold tracking-tight leading-snug">${escapeHtml(slide.headline)}</h3>
+                <p id="previewSlideBody" class="text-sm leading-relaxed ${themeStyles.sub}">${escapeHtml(slide.bodyCopy)}</p>
+              </div>
+
+              <div class="pt-3 border-t flex items-center justify-between text-[11px] ${themeStyles.footer}">
+                <span class="truncate max-w-[180px]">${escapeHtml(state.sourceTitle || 'RepurposeStudio')}</span>
+                <span>Swipe →</span>
+              </div>
+            </div>
+
+            <!-- Prev / Next & Dots -->
+            <div class="w-full max-w-[340px] mt-4 flex items-center justify-between">
+              <button type="button" id="prevSlideBtn" ${idx === 0 ? 'disabled' : ''} class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 transition">← Prev</button>
+              <div class="flex items-center gap-1.5">
+                ${slides.map((_, i) => `
+                  <button type="button" data-slide-dot="${i}" class="slide-dot h-2 rounded-full transition-all ${i === idx ? 'w-5 bg-indigo-600' : 'w-2 bg-slate-300 hover:bg-slate-400'}"></button>
+                `).join('')}
+              </div>
+              <button type="button" id="nextSlideBtn" ${idx === slides.length - 1 ? 'disabled' : ''} class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 transition">Next →</button>
+            </div>
+          </div>
+
+          <!-- Active Slide Editor -->
+          <div class="md:col-span-6 space-y-4 bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Edit Slide ${idx + 1}</h4>
+              <div class="flex items-center gap-2">
+                <button type="button" id="addSlideBtn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ Add Slide</button>
+                ${slides.length > 1 ? `<button type="button" id="removeSlideBtn" class="text-xs font-semibold text-rose-600 hover:text-rose-700 ml-2">Remove</button>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Headline</label>
+              <input id="editSlideHeadline" type="text" value="${escapeHtml(slide.headline)}" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-slate-600">Body Copy</label>
+                <span id="slideWordBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isOverLimit ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">
+                  ${wordCount} words ${isOverLimit ? '(>25 words: consider trimming)' : '(optimal)'}
+                </span>
+              </div>
+              <textarea id="editSlideBody" rows="4" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed">${escapeHtml(slide.bodyCopy)}</textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Visual / Design Cue</label>
+              <input id="editSlideCue" type="text" value="${escapeHtml(slide.visualCue)}" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-600" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Theme buttons
+      els.tabContent.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.carouselState.theme = btn.dataset.theme;
+          renderCarouselTab();
+        });
+      });
+
+      // Navigation
+      document.getElementById('prevSlideBtn').addEventListener('click', () => {
+        if (state.carouselState.activeIndex > 0) {
+          state.carouselState.activeIndex--;
+          renderCarouselTab();
+        }
+      });
+      document.getElementById('nextSlideBtn').addEventListener('click', () => {
+        if (state.carouselState.activeIndex < slides.length - 1) {
+          state.carouselState.activeIndex++;
+          renderCarouselTab();
+        }
+      });
+      els.tabContent.querySelectorAll('.slide-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+          state.carouselState.activeIndex = Number(dot.dataset.slideDot);
+          renderCarouselTab();
+        });
+      });
+
+      // Add / Remove Slide
+      document.getElementById('addSlideBtn').addEventListener('click', () => {
+        slides.splice(idx + 1, 0, {
+          slideNumber: idx + 2,
+          headline: 'New Slide Headline',
+          bodyCopy: 'Add a concise, punchy takeaway here.',
+          visualCue: 'Minimal icon or callout box'
+        });
+        state.carouselState.activeIndex = idx + 1;
+        renderCarouselTab();
+      });
+
+      const removeBtn = document.getElementById('removeSlideBtn');
+      if (removeBtn) {
+        removeBtn.addEventListener('click', () => {
+          slides.splice(idx, 1);
+          state.carouselState.activeIndex = Math.max(0, idx - 1);
+          renderCarouselTab();
+        });
+      }
+
+      // Live inline editing
+      document.getElementById('editSlideHeadline').addEventListener('input', (e) => {
+        slide.headline = e.target.value;
+        document.getElementById('previewSlideHeadline').textContent = e.target.value;
+      });
+      document.getElementById('editSlideBody').addEventListener('input', (e) => {
+        slide.bodyCopy = e.target.value;
+        document.getElementById('previewSlideBody').textContent = e.target.value;
+        const wc = countWords(e.target.value);
+        const badge = document.getElementById('slideWordBadge');
+        badge.textContent = `${wc} words ${wc > 25 ? '(>25 words: consider trimming)' : '(optimal)'}`;
+        badge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${wc > 25 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
+      });
+      document.getElementById('editSlideCue').addEventListener('input', (e) => {
+        slide.visualCue = e.target.value;
+      });
+
+      bindAssetActionBar('carousel', () => formatCarouselText(state.assets.carousel));
+    }
+
+    // --- TAB 4: INSTAGRAM CAPTION ---
+    function renderInstagramTab() {
+      const data = state.assets.instagram;
+      if (!data) return renderAssetLoading('Generating Instagram Caption...');
+
+      const fullText = formatInstagramText(data);
+      const charCount = fullText.length;
+
+      const badgeHtml = `
+        <span id="igCharBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg ${charCount > 2200 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}">
+          ${charCount} / 2,200 chars
+        </span>
+      `;
+
+      els.tabContent.innerHTML = `
+        ${renderAssetActionBar('instagram', badgeHtml)}
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          <!-- Realistic IG Preview Card -->
+          <div class="md:col-span-5 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+            <div class="px-3.5 py-2.5 flex items-center gap-2.5 border-b border-slate-100">
+              <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-600 p-0.5">
+                <div class="w-full h-full rounded-full bg-white flex items-center justify-center text-[10px] font-bold text-slate-800">RS</div>
+              </div>
+              <div class="text-xs font-semibold text-slate-900">yourbrand</div>
+            </div>
+            <div class="aspect-square bg-slate-100 flex flex-col items-center justify-center p-6 text-center">
+              <svg class="w-8 h-8 text-slate-300 mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+              </svg>
+              <span class="text-xs text-slate-400 font-medium">Post Visual / Cover</span>
+            </div>
+            <div class="p-3.5 space-y-2 text-xs leading-relaxed">
+              <p><span class="font-semibold text-slate-900 mr-1">yourbrand</span><span id="igPreviewHook" class="font-medium text-slate-900">${escapeHtml(data.hookLine)}</span></p>
+              <p id="igPreviewBody" class="text-slate-700 whitespace-pre-line">${escapeHtml(data.bodyCopy)}</p>
+              <p id="igPreviewCta" class="font-medium text-slate-900">${escapeHtml(data.cta)}</p>
+              <p id="igPreviewTags" class="text-indigo-600">${(data.hashtags || []).map(h => '#' + h.replace(/^#/, '')).join(' ')}</p>
+            </div>
+          </div>
+
+          <!-- Editable Fields -->
+          <div class="md:col-span-7 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Hook Line (First 125 chars)</label>
+              <input id="igEditHook" type="text" value="${escapeHtml(data.hookLine)}" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Body Copy</label>
+              <textarea id="igEditBody" rows="6" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed">${escapeHtml(data.bodyCopy)}</textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Call to Action</label>
+              <input id="igEditCta" type="text" value="${escapeHtml(data.cta)}" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Hashtags (click × to remove, or add new)</label>
+              <div id="igTagChips" class="flex flex-wrap gap-1.5 mb-2">
+                ${(data.hashtags || []).map((tag, i) => `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium border border-indigo-100">
+                    #${escapeHtml(tag.replace(/^#/, ''))}
+                    <button type="button" data-remove-tag="${i}" class="remove-tag-btn text-indigo-400 hover:text-indigo-800 ml-0.5">×</button>
+                  </span>
+                `).join('')}
+              </div>
+              <div class="flex gap-2">
+                <input id="igNewTagInput" type="text" placeholder="Add hashtag (press Enter)" class="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                <button type="button" id="igAddTagBtn" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const updateIgCount = () => {
+        const len = formatInstagramText(data).length;
+        const badge = document.getElementById('igCharBadge');
+        badge.textContent = `${len} / 2,200 chars`;
+        badge.className = `text-xs font-semibold px-2.5 py-1 rounded-lg ${len > 2200 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}`;
+      };
+
+      document.getElementById('igEditHook').addEventListener('input', (e) => {
+        data.hookLine = e.target.value;
+        document.getElementById('igPreviewHook').textContent = e.target.value;
+        updateIgCount();
+      });
+      document.getElementById('igEditBody').addEventListener('input', (e) => {
+        data.bodyCopy = e.target.value;
+        document.getElementById('igPreviewBody').textContent = e.target.value;
+        updateIgCount();
+      });
+      document.getElementById('igEditCta').addEventListener('input', (e) => {
+        data.cta = e.target.value;
+        document.getElementById('igPreviewCta').textContent = e.target.value;
+        updateIgCount();
+      });
+
+      els.tabContent.querySelectorAll('.remove-tag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          data.hashtags.splice(Number(btn.dataset.removeTag), 1);
+          renderInstagramTab();
+        });
+      });
+
+      const addTag = () => {
+        const input = document.getElementById('igNewTagInput');
+        const val = input.value.trim().replace(/^#/, '').replace(/\s+/g, '');
+        if (val) {
+          data.hashtags.push(val);
+          renderInstagramTab();
+        }
+      };
+      document.getElementById('igAddTagBtn').addEventListener('click', addTag);
+      document.getElementById('igNewTagInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); addTag(); }
+      });
+
+      bindAssetActionBar('instagram', () => formatInstagramText(state.assets.instagram));
+    }
+
+    // --- TAB 5: X / TWITTER THREAD ---
+    function renderTwitterTab() {
+      const data = state.assets.twitter;
+      if (!data || !data.tweets) return renderAssetLoading('Generating X / Twitter Thread...');
+
+      const badgeHtml = `
+        <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">${data.tweets.length} connected posts</span>
+      `;
+
+      els.tabContent.innerHTML = `
+        ${renderAssetActionBar('twitter', badgeHtml)}
+        <div class="space-y-0">
+          ${data.tweets.map((tweet, idx) => {
+            const len = (tweet.text || '').length;
+            const isOver = len > 280;
+            const isLast = idx === data.tweets.length - 1;
+            return `
+              <div class="flex gap-3">
+                <div class="flex flex-col items-center">
+                  <div class="w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</div>
+                  ${!isLast ? '<div class="w-0.5 flex-1 bg-slate-200 my-1"></div>' : ''}
+                </div>
+                <div class="flex-1 pb-4">
+                  <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                    <textarea data-tweet-idx="${idx}" rows="3" class="tweet-edit w-full bg-white px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed">${escapeHtml(tweet.text)}</textarea>
+                    <div class="flex justify-end">
+                      <span id="tweetCount_${idx}" class="text-[11px] font-semibold ${isOver ? 'text-rose-600' : 'text-slate-400'}">${len} / 280</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      els.tabContent.querySelectorAll('.tweet-edit').forEach(ta => {
+        ta.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.tweetIdx);
+          data.tweets[i].text = e.target.value;
+          const len = e.target.value.length;
+          const counter = document.getElementById(`tweetCount_${i}`);
+          counter.textContent = `${len} / 280`;
+          counter.className = `text-[11px] font-semibold ${len > 280 ? 'text-rose-600' : 'text-slate-400'}`;
+        });
+      });
+
+      bindAssetActionBar('twitter', () => formatTwitterText(state.assets.twitter));
+    }
+
+    // =========================================================================
+    // 9. FORMATTING & EXPORT HELPERS
+    // =========================================================================
+    function formatShortFormText(data) {
+      if (!data) return '';
+      return `# Short-Form Video Script: ${data.title || ''}\n\n` +
+        (data.beats || []).map(b => `[${b.timecode}] ${b.beatLabel}\nSPOKEN: ${b.spokenDialogue}\nVISUAL: ${b.visualCue}`).join('\n\n');
+    }
+
+    function formatCarouselText(data) {
+      if (!data) return '';
+      return (data.slides || []).map((s, i) => `Slide ${i + 1}: ${s.headline}\n${s.bodyCopy}\n(Visual: ${s.visualCue})`).join('\n\n---\n\n');
+    }
+
+    function formatInstagramText(data) {
+      if (!data) return '';
+      const tags = (data.hashtags || []).map(h => '#' + h.replace(/^#/, '')).join(' ');
+      return `${data.hookLine}\n\n${data.bodyCopy}\n\n${data.cta}\n\n${tags}`.trim();
+    }
+
+    function formatTwitterText(data) {
+      if (!data) return '';
+      return (data.tweets || []).map((t, i) => `${i + 1}/${data.tweets.length}\n${t.text}`).join('\n\n');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportAllMarkdown() {
+      const sections = [];
+      sections.push(`# Repurposed Content Package\n**Source:** ${state.sourceTitle || 'Untitled'} (${state.sourceType})\n**Tone:** ${state.brandVoice.tone}`);
+
+      if (state.brief) {
+        sections.push(`## Source Brief (Pass 1)\n**Core Thesis:** ${state.brief.coreThesis}\n\n**Contrarian Takes:**\n${(state.brief.contrarianTakes || []).map(t => `- ${t}`).join('\n')}\n\n**Quotes:**\n${(state.brief.quotes || []).map(q => `> "${q}"`).join('\n')}`);
+      }
+      if (state.assets.shortForm) sections.push(`## Short-Form Video Script\n\n${formatShortFormText(state.assets.shortForm)}`);
+      if (state.assets.carousel) sections.push(`## LinkedIn Carousel\n\n${formatCarouselText(state.assets.carousel)}`);
+      if (state.assets.instagram) sections.push(`## Instagram Caption\n\n${formatInstagramText(state.assets.instagram)}`);
+      if (state.assets.twitter) sections.push(`## X / Twitter Thread\n\n${formatTwitterText(state.assets.twitter)}`);
+
+      downloadFile('repurposed-content-package.md', sections.join('\n\n---\n\n'), 'text/markdown;charset=utf-8');
+      showToast('Downloaded Markdown package');
+    }
+
+    function exportAllJson() {
+      const payload = {
+        meta: {
+          exportedAt: new Date().toISOString(),
+          sourceType: state.sourceType,
+          sourceTitle: state.sourceTitle,
+          brandVoice: state.brandVoice
+        },
+        sourceBrief: state.brief,
+        assets: state.assets
+      };
+      downloadFile('repurposed-content-package.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+      showToast('Downloaded JSON package');
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION & EVENT LISTENERS
+    // =========================================================================
+    function loadSavedVoice() {
+      try {
+        const saved = localStorage.getItem(VOICE_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.brandVoice = { ...state.brandVoice, ...parsed };
+        }
+      } catch (e) { /* ignore storage errors */ }
+
+      els.voiceTone.value = state.brandVoice.tone;
+      els.voiceAudience.value = state.brandVoice.audience;
+      els.voiceAvoid.value = state.brandVoice.avoid;
+    }
+
+    function saveVoice() {
+      state.brandVoice.tone = els.voiceTone.value;
+      state.brandVoice.audience = els.voiceAudience.value;
+      state.brandVoice.avoid = els.voiceAvoid.value;
+      try {
+        localStorage.setItem(VOICE_STORAGE_KEY, JSON.stringify(state.brandVoice));
+      } catch (e) { /* ignore */ }
+    }
+
+    function setSourceType(type) {
+      state.sourceType = type;
+      els.sourceTypeBtns.forEach(btn => {
+        const active = btn.dataset.type === type;
+        btn.className = active
+          ? 'source-type-btn py-1.5 px-2 text-xs font-medium rounded-lg bg-white text-slate-900 shadow-xs transition'
+          : 'source-type-btn py-1.5 px-2 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+      });
+    }
+
+    function updateWordCount() {
+      const wc = countWords(els.sourceText.value);
+      els.wordCountBadge.textContent = `${wc} words`;
+    }
+
+    async function checkAccess() {
+      try {
+        const response = await fetch('/api/auth', { credentials: 'same-origin' });
+        if (response.ok) {
+          els.accessGate.classList.add('hidden');
+          els.logoutBtn.classList.remove('hidden');
+        } else if (response.status !== 401) {
+          throw new Error('Unable to verify team access.');
+        }
+      } catch (err) {
+        els.accessMessage.textContent = err.message || 'Unable to connect to the access service.';
+      }
+    }
+
+    async function handleAccessSubmit(event) {
+      event.preventDefault();
+      const submitButton = els.accessForm.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      els.accessMessage.textContent = '';
+
+      try {
+        const response = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ password: els.accessPassword.value })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Access was not granted.');
+        els.accessForm.reset();
+        els.accessGate.classList.add('hidden');
+        els.logoutBtn.classList.remove('hidden');
+      } catch (err) {
+        els.accessMessage.textContent = err.message || 'Unable to sign in.';
+      } finally {
+        submitButton.disabled = false;
+      }
+    }
+
+    async function signOut() {
+      try {
+        const response = await fetch('/api/auth', {
+          method: 'DELETE',
+          credentials: 'same-origin'
+        });
+        if (!response.ok) throw new Error('Unable to sign out.');
+        els.logoutBtn.classList.add('hidden');
+        els.accessGate.classList.remove('hidden');
+      } catch (err) {
+        showError(err.message || 'Unable to sign out.');
+      }
+    }
+
+    // Bindings
+    els.sourceTypeBtns.forEach(btn => {
+      btn.addEventListener('click', () => setSourceType(btn.dataset.type));
+    });
+
+    els.sourceText.addEventListener('input', updateWordCount);
+
+    els.samplePills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        const sample = SAMPLES[pill.dataset.sample];
+        if (!sample) return;
+        setSourceType(sample.type);
+        els.sourceTitle.value = sample.title;
+        els.sourceText.value = sample.text;
+        updateWordCount();
+        hideError();
+        showToast(`Loaded "${sample.type}" sample`);
+      });
+    });
+
+    els.voiceToggleBtn.addEventListener('click', () => {
+      els.voicePanel.classList.toggle('hidden');
+      els.voiceChevron.classList.toggle('rotate-180');
+    });
+
+    [els.voiceTone, els.voiceAudience, els.voiceAvoid].forEach(el => {
+      el.addEventListener('input', saveVoice);
+      el.addEventListener('change', saveVoice);
+    });
+
+    els.repurposeBtn.addEventListener('click', runFullPipeline);
+    els.retryBtn.addEventListener('click', runFullPipeline);
+    els.exportMdBtn.addEventListener('click', exportAllMarkdown);
+    els.exportJsonBtn.addEventListener('click', exportAllJson);
+    els.accessForm.addEventListener('submit', handleAccessSubmit);
+    els.logoutBtn.addEventListener('click', signOut);
+
+    // Boot
+    loadSavedVoice();
+    updateWordCount();
+    checkAccess();
+  </script>
+</body>
+</html>
